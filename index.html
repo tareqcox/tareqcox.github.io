@@ -864,7 +864,7 @@
         <div class="card">
           <span class="kicker">Portfolio</span>
           <h3>Passbook Personal Website</h3>
-          <p>This very website — a zero-dependency single-file SPA designed like a vintage banking ledger with smooth view transitions and dynamic Blogger RSS integration.</p>
+          <p>This very website — a zero-dependency single-file SPA designed like a vintage banking ledger with smooth view transitions and dynamic Blogger JSONP integration.</p>
         </div>
       </div>
     </div>
@@ -1138,40 +1138,87 @@
     {t:'ণ-ত্ব ও ষ-ত্ব বিধান: নিয়ম, ব্যতিক্রম ও ৩০টি MCQ | বাংলা চাকরির প্রস্তুতি ক্লাস ০৫',u:BLOG+'2026/12/natwa-shatwa-bidhan-bangla-grammar-class-05.html',d:'2026-12-19',c:['Bangla']},
     {t:'বিসর্গসন্ধি (Visarga Sandhi): নিয়ম, ব্যতিক্রম ও ৩০টি MCQ | বাংলা চাকরির প্রস্তুতি ক্লাস ০৪',u:BLOG+'2026/12/bisarga-sandhi-bangla-grammar-class-04.html',d:'2026-12-18',c:['Bangla']},
     {t:'ব্যঞ্জনসন্ধি: সকল নিয়ম, প্রকারভেদ, উদাহরণ ও ৩০টি MCQ | চাকরি প্রস্তুতি',u:BLOG+'2026/12/banjon-sandhi-rules-examples-30-mcq.html',d:'2026-12-18',c:['Bangla']},
-    {t:'Lose, Loss, Lost, Loose, Loser & Looser: Meaning, Differences, Rules and Examples',u:BLOG+'2026/12/lose-loss-lost-loose-loser-looser.html',d:'2026-12-15',c:['Grammar']}];
-  let posts=[],offline=false,loaded=false,shown=7,cat='All',q='';
+    {t:'Lose, Loss, Lost, Loose, Loser & Looser: Meaning, Differences, Rules and Examples',u:BLOG+'2026/12/lose-loss-lost-loose-loser-looser.html',d:'2026-12-15',c:['Grammar']}
+  ];
+
+  let posts=[],offline=false,loaded=false,shown=5,cat='All',q='';
   const mk=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
   const fmt=d=>{const x=new Date(d);return isNaN(x)?'':x.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})};
+
   function render(){
     const list=posts.filter(p=>(cat==='All'||p.c.includes(cat))&&(!q||p.t.toLowerCase().includes(q)));
     const grid=document.getElementById('bgrid'),more=document.getElementById('bmore'),chips=document.getElementById('bchips');
     grid.replaceChildren(); more.replaceChildren();
+
     if(!chips.children.length){
       const counts={};posts.forEach(p=>p.c.forEach(c=>counts[c]=(counts[c]||0)+1));
-      ['All',...Object.keys(counts).sort()].forEach(c=>{const b=mk('button','bl-chip'+(c===cat?' on':''),c);b.type='button';b.dataset.c=c;if(c!=='All')b.append(mk('small',null,counts[c]));chips.append(b)});
+      ['All',...Object.keys(counts).sort()].forEach(c=>{
+        const b=mk('button','bl-chip'+(c===cat?' on':''),c);
+        b.type='button';b.dataset.c=c;
+        if(c!=='All')b.append(mk('small',null,counts[c]));
+        chips.append(b);
+      });
     }
     [...chips.children].forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
+
     if(!list.length){grid.append(mk('p','bl-empty','No posts match. Try another topic or search.'))}
+
     list.slice(0,shown).forEach((p,i)=>{
-      const a=mk('a','post'+(i===0&&cat==='All'&&!q?' feat':''));a.href=p.u;a.target='_blank';a.rel='noopener';
-      const m=mk('div','meta');m.append(mk('span',null,i===0&&cat==='All'&&!q?'Latest':''),mk('span',null,fmt(p.d)));
-      const t=mk('div','tags');p.c.slice(0,3).forEach(c=>t.append(mk('span',null,c)));
-      a.append(m,mk('h3',null,p.t),t,mk('span','go','Read post →'));grid.append(a);
+      const a=mk('a','post'+(i===0&&cat==='All'&&!q?' feat':''));
+      a.href=p.u;a.target='_blank';a.rel='noopener';
+      const m=mk('div','meta');
+      m.append(mk('span',null,i===0&&cat==='All'&&!q?'Latest':''),mk('span',null,fmt(p.d)));
+      const t=mk('div','tags');
+      p.c.slice(0,3).forEach(c=>t.append(mk('span',null,c)));
+      a.append(m,mk('h3',null,p.t),t,mk('span','go','Read post →'));
+      grid.append(a);
     });
-    if(list.length>shown){const b=mk('button','bl-btn','Show more');b.type='button';b.onclick=()=>{shown+=6;render()};more.append(b)}
-    const o=mk('a','bl-btn','All posts on the blog →');o.href=BLOG;o.target='_blank';o.rel='noopener';more.append(o);
-    document.getElementById('bnote').replaceChildren(...(offline?[document.createTextNode('Showing the latest posts. '),Object.assign(mk('a',null,'Open the blog'),{href:BLOG,target:'_blank',rel:'noopener'}),document.createTextNode(' for the full archive.')]:[]));
-    document.getElementById('bcount').textContent=posts.length+(offline?'+':'')+' posts';
+
+    const o=mk('a','bl-btn','All posts on the blog →');
+    o.href=BLOG;o.target='_blank';o.rel='noopener';
+    more.append(o);
+
+    document.getElementById('bnote').replaceChildren(...(offline?[
+      document.createTextNode('Showing cached posts. '),
+      Object.assign(mk('a',null,'Open the blog'),{href:BLOG,target:'_blank',rel:'noopener'}),
+      document.createTextNode(' for the full archive.')
+    ]:[]));
+    document.getElementById('bcount').textContent = (offline ? posts.length+'+' : 'Latest '+posts.length) + ' posts';
   }
+
+  window.bloggerFeedCallback = function(j){
+    try{
+      posts = (j.feed.entry || []).map(e => ({
+        t: e.title.$t,
+        u: (e.link.find(l => l.rel === 'alternate') || {}).href,
+        d: e.published.$t,
+        c: (e.category || []).map(x => x.term)
+      })).filter(p => p.u);
+      if(!posts.length) throw 0;
+      offline = false;
+    }catch(err){
+      posts = FALLBACK;
+      offline = true;
+    }
+    render();
+  };
+
   function loadBlog(){
-    if(loaded)return;loaded=true;
-    fetch(BLOG+'feeds/posts/default?alt=json&max-results=50').then(r=>r.json()).then(j=>{
-      posts=(j.feed.entry||[]).map(e=>({t:e.title.$t,u:(e.link.find(l=>l.rel==='alternate')||{}).href,d:e.published.$t,c:(e.category||[]).map(x=>x.term)})).filter(p=>p.u);
-      if(!posts.length)throw 0;
-    }).catch(()=>{posts=FALLBACK;offline=true}).finally(render);
+    if(loaded) return;
+    loaded = true;
+    const s = document.createElement('script');
+    s.src = BLOG + 'feeds/posts/default?alt=json-in-script&max-results=5&orderby=published&callback=bloggerFeedCallback';
+    s.onerror = () => {
+      posts = FALLBACK;
+      offline = true;
+      render();
+    };
+    document.body.appendChild(s);
   }
-  document.getElementById('bchips').addEventListener('click',e=>{const b=e.target.closest('.bl-chip');if(b){cat=b.dataset.c;shown=7;render()}});
-  document.getElementById('bq').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();shown=7;render()});
+
+  document.getElementById('bchips').addEventListener('click',e=>{const b=e.target.closest('.bl-chip');if(b){cat=b.dataset.c;shown=5;render()}});
+  document.getElementById('bq').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();shown=5;render()});
+
   const route=()=>{
     const h=location.hash,pg=pages[h];
     home.hidden=!!pg; Object.values(pages).forEach(el=>el.hidden=el!==pg);
